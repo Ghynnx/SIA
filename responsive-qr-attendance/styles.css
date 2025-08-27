@@ -1,0 +1,27 @@
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f4f7f6;
+}
+
+.sidebar-link {
+    transition: all 0.2s ease-in-out;
+}
+
+.sidebar-link:hover, .sidebar-link.active {
+    background-color: #EF64AC; /* New Pink Color */
+    color: white;
+}
+
+/* Hide all pages by default */
+.page {
+    display: none;
+}
+
+/* Show the active page */
+.page.active {
+    display: block;
+}
+
+.modal {
+    display: none; /* Hidden by default */
+}

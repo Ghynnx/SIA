@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMS-PE - Student Attendance Monitoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://rawgit.com/schmich/instascan-builds/master/instascan.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f4f7f6; }
+        .sidebar-link { transition: all 0.2s; }
+        .sidebar-link:hover, .sidebar-link.active { background: #EF64AC; color: #fff; }
+        .page { display: none; }
+        .page.active { display: block; }
+        #student-scanner-page .aspect-square {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 400px;
+            height: 400px; /* Force square */
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        #student-scanner-page video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #000;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <!-- LOGIN PAGE -->
+        <div id="login-page" class="page active">
+            <div class="min-h-screen flex items-center justify-center bg-pink-50">
+                <div class="max-w-md w-full p-8 bg-white rounded-2xl shadow-lg">
+                    <div class="text-center mb-6">
+                        <h2 class="text-3xl font-bold text-[#EF64AC]">SAMS-PE</h2>
+                        <p class="text-sm text-gray-600">Student Attendance & Monitoring System</p>
+                    </div>
+                    <form onsubmit="event.preventDefault(); navigateTo('admin-interface');">
+                        <input type="text" placeholder="Username" required class="mb-3 w-full px-3 py-2 border rounded">
+                        <input type="password" placeholder="Password" required class="mb-6 w-full px-3 py-2 border rounded">
+                        <button type="submit" class="w-full py-2 bg-[#EF64AC] text-white rounded-lg">Login</button>
+                    </form>
+                    <div class="text-center mt-4">
+                        <a href="#" onclick="navigateTo('student-scanner-page')" class="text-[#EF64AC] hover:underline font-semibold">Scan QRCode for Attendance</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- QR SCANNER PAGE -->
+        <div id="student-scanner-page" class="page">
+            <div class="min-h-screen flex flex-col items-center justify-center bg-gray-800 text-white p-4">
+                <div class="max-w-lg w-full text-center">
+                    <h1 class="text-4xl font-bold mb-4">SAMS-PE</h1>
+                    <p class="mb-8 text-lg text-gray-300">Scan your QR Code to record your attendance.</p>
+                    <div class="bg-black rounded-2xl overflow-hidden shadow-2xl aspect-square w-full max-w-md mx-auto border-4 border-gray-600">
+                        <video id="video" class="w-full h-full"></video>
+                    </div>
+                    <div id="scan-status" class="mt-6 h-10 text-lg font-medium"></div>
+                    <p class="mt-8 text-sm text-gray-400">Point your camera at the QR code provided by your teacher.</p>
+                    <button onclick="navigateTo('login-page')" class="mt-8 px-6 py-2 bg-[#EF64AC] text-white rounded-lg hover:bg-pink-700 transition">Back</button>
+                </div>
+            </div>
+        </div>
+        <!-- ADMIN DASHBOARD -->
+        <div id="admin-interface" class="page">
+            <div class="min-h-screen flex">
+                <aside id="sidebar" class="w-64 bg-gray-800 text-gray-300 flex-shrink-0">
+                    <div class="h-16 flex items-center justify-center bg-gray-900">
+                        <span class="text-white text-xl font-semibold flex items-center gap-2">
+                            <svg class="h-6 w-6 text-[#EF64AC]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <circle cx="12" cy="12" r="10" stroke-width="2" stroke="#EF64AC" fill="none"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6h4" stroke="#EF64AC"/>
+                            </svg>
+                            SAMS-PE
+                        </span>
+                    </div>
+                    <!-- Sidebar navigation (replace inside <aside id="sidebar">) -->
+                    <nav class="flex-1 px-2 py-4 space-y-2">
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg gap-3" onclick="switchTab(event, 'dashboard-content', this)">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <circle cx="12" cy="12" r="10" stroke="#fff" stroke-width="2" fill="#EF64AC"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4h4" stroke="#fff"/>
+                            </svg>
+                            Dashboard
+                        </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg gap-3" onclick="switchTab(event, 'manage-users-content', this)">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="#fff"/>
+                            </svg>
+                            Manage Users
+                        </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg gap-3" onclick="switchTab(event, 'generate-qr-content', this)">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <rect x="3" y="3" width="7" height="7" fill="#fff"/>
+                                <rect x="14" y="3" width="7" height="7" fill="#fff"/>
+                                <rect x="3" y="14" width="7" height="7" fill="#fff"/>
+                                <rect x="14" y="14" width="3" height="3" fill="#fff"/>
+                            </svg>
+                            Generate QR
+                        </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg gap-3" onclick="switchTab(event, 'reports-content', this)">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <rect x="4" y="4" width="16" height="16" rx="2" fill="#fff"/>
+                                <path d="M8 8h8v8H8z" fill="#EF64AC"/>
+                            </svg>
+                            View Reports
+                        </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg gap-3" onclick="switchTab(event, 'schedule-content', this)">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <rect x="3" y="7" width="18" height="14" rx="2" fill="#fff"/>
+                                <path d="M16 2v4M8 2v4" stroke="#EF64AC" stroke-width="2"/>
+                            </svg>
+                            Schedule/Rules
+                        </a>
+                    </nav>
+                    <div class="p-4 border-t border-gray-700">
+                        <a href="#" onclick="navigateTo('login-page')" class="sidebar-link flex items-center w-full px-4 py-2.5 rounded-lg text-red-400 hover:bg-red-500 hover:text-white gap-3">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path d="M17 16l4-4m0 0l-4-4m4 4H7" stroke="#EF64AC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <rect x="3" y="4" width="7" height="16" rx="2" fill="#fff"/>
+                            </svg>
+                            Logout
+                        </a>
+                    </div>
+                </aside>
+                <main class="flex-1 p-6 overflow-y-auto">
+                    <!-- DASHBOARD TAB -->
+                    <div id="dashboard-content" class="admin-tab-content">
+                        <h1 class="text-3xl font-bold mb-6">Dashboard</h1>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div class="bg-white p-6 rounded-xl shadow flex flex-col items-center">
+                                <span class="text-gray-500 text-sm mb-2">Total Students</span>
+                                <span class="text-3xl font-bold mb-1">125</span>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow flex flex-col items-center">
+                                <span class="text-gray-500 text-sm mb-2">Present Today</span>
+                                <span class="text-3xl font-bold mb-1 text-green-500">110</span>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow flex flex-col items-center">
+                                <span class="text-gray-500 text-sm mb-2">Absent Today</span>
+                                <span class="text-3xl font-bold mb-1 text-red-500">10</span>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow flex flex-col items-center">
+                                <span class="text-gray-500 text-sm mb-2">Late Comers</span>
+                                <span class="text-3xl font-bold mb-1 text-yellow-500">5</span>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <span class="font-semibold mb-2 block">Weekly Attendance</span>
+                            <div class="flex items-end h-40">
+                                <div class="flex-1 text-center text-gray-400">Mon</div>
+                                <div class="flex-1 text-center text-gray-400">Tue</div>
+                                <div class="flex-1 text-center text-gray-400">Wed</div>
+                                <div class="flex-1 text-center text-gray-400">Thu</div>
+                                <div class="flex-1 text-center text-gray-400">Fri</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Other tabs: manage-users-content, generate-qr-content, reports-content, schedule-content -->
+                    <div id="manage-users-content" class="admin-tab-content" style="display:none;">
+                        <h1 class="text-3xl font-bold mb-6">Manage Users (Teachers/Students)</h1>
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                            <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 w-full">
+                                    <input type="text" placeholder="Search users..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EF64AC]">
+                                    <select id="department-filter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EF64AC]" onchange="filterUsersByDepartment()">
+                                        <option value="">Filter by Department</option>
+                                        <option value="College of Computer Studies">College of Computer Studies</option>
+                                        <option value="College of Accountancy And Business Education">College of Accountancy And Business Education</option>
+                                        <option value="College of Engineering And Architecture">College of Engineering And Architecture</option>
+                                        <option value="College of Teachers Education">College of Teachers Education</option>
+                                        <option value="College of Medical Biological And Sciences">College of Medical Biological And Sciences</option>
+                                        <option value="College of Human Environment And Foods Services">College of Human Environment And Foods Services</option>
+                                        <option value="College of Music">College of Music</option>
+                                        <option value="College of Pharmacy And Chemistry">College of Pharmacy And Chemistry</option>
+                                        <option value="College of Art and Humanities">College of Art and Humanities</option>
+                                        <option value="College of Nursing">College of Nursing</option>
+                                        <option value="Teacher">Instructor</option>
+                                    </select>
+                                </div>
+                                <button onclick="toggleAddUserModal(true)" class="w-full sm:w-auto bg-[#EF64AC] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#d8589a] flex-shrink-0">Add New User</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="p-4 font-semibold text-gray-600">ID</th>
+                                            <th class="p-4 font-semibold text-gray-600">Name</th>
+                                            <th class="p-4 font-semibold text-gray-600">Role</th>
+                                            <th class="p-4 font-semibold text-gray-600">Department</th>
+                                            <th class="p-4 font-semibold text-gray-600">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="generate-qr-content" class="admin-tab-content" style="display:none;">
+                        <h1 class="text-3xl font-bold mb-6">Generate Student QR Code</h1>
+                        <div class="flex justify-center">
+                            <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
+                                <form id="qr-form" class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Student Name</label>
+                                        <input type="text" id="student-name" required placeholder="e.g., John Doe" class="mt-1 block w-full px-3 py-2 border rounded-md">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Department</label>
+                                        <select id="student-department" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                                            <option value="">Select Department</option>
+                                            <option>Senior High School</option>
+                                            <option>College of Computer Studies</option>
+                                            <option>College of Accountancy And Business Education</option>
+                                            <option>College of Engineering And Architecture</option>
+                                            <option>College of Teachers Education</option>
+                                            <option>College of Medical Biological And Sciences</option>
+                                            <option>College of Human Environment And Foods Services</option>
+                                            <option>College of Music</option>
+                                            <option>College of Pharmacy And Chemistry</option>
+                                            <option>College of Art and Humanities</option>
+                                            <option>College of Nursing</option>
+                                            <option>Instructor</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Section</label>
+                                        <select id="student-section" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                                            <option value="">Select Section</option>
+                                            <option>PE - Section A</option>
+                                            <option>PE - Section B</option>
+                                            <option>PE - Section C</option>
+                                            <option>Section 1</option>
+                                            <option>Section 2</option>
+                                            <option>Section 3</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="w-full py-2 bg-[#EF64AC] text-white rounded-lg font-semibold hover:bg-[#d8589a]">Generate QR Code</button>
+                                </form>
+                                <div class="mt-6 text-center text-gray-500">Generated QR Code will appear here</div>
+                                <div id="qrcode" class="flex justify-center items-center mt-4" style="min-height:140px;">
+                                    <svg width="100" height="100" fill="#cbd5e1"><rect x="20" y="20" width="20" height="20" rx="5"/><rect x="60" y="20" width="20" height="20" rx="5"/><rect x="20" y="60" width="20" height="20" rx="5"/><rect x="60" y="60" width="20" height="20" rx="5"/></svg>
+                                </div>
+                                <button id="print-qr-btn" class="w-full mt-6 py-2 bg-gray-700 text-white rounded-lg font-semibold hover:bg-gray-900" style="display:none;">Print QR Code</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="reports-content" class="admin-tab-content" style="display:none;">
+    <h1 class="text-3xl font-bold mb-6">Attendance Reports</h1>
+    <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-4xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center gap-4 mb-6">
+            <input type="text" id="report-date" placeholder="dd/mm/yyyy" class="px-4 py-2 border rounded-md flex-1" />
+            <input type="text" id="section-search" placeholder="Search for a section..." class="px-4 py-2 border rounded-md flex-1" />
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="p-4 font-semibold text-gray-600">Section Name</th>
+                        <th class="p-4 font-semibold text-gray-600">Date</th>
+                        <th class="p-4 font-semibold text-gray-600">Present</th>
+                        <th class="p-4 font-semibold text-gray-600">Absent</th>
+                        <th class="p-4 font-semibold text-gray-600">Late</th>
+                    </tr>
+                </thead>
+                <tbody id="section-report-tbody" class="divide-y">
+                    <!-- Rows will be injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+                    <div id="schedule-content" class="admin-tab-content" style="display:none;">
+    <h1 class="text-3xl font-bold mb-6">Schedule & Rules</h1>
+    <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-3xl mx-auto">
+        <!-- Class Schedules -->
+        <div>
+            <h2 class="text-xl font-semibold mb-4">Class Schedules</h2>
+            <div id="schedule-list" class="space-y-3 mb-4">
+                <!-- Schedules will be rendered here -->
+            </div>
+            <button onclick="openAddScheduleModal()" class="w-full py-2 bg-pink-100 text-[#EF64AC] rounded-lg font-semibold hover:bg-pink-200">Add New Schedule</button>
+        </div>
+        <!-- Attendance Rules -->
+        <div class="mt-8">
+            <h2 class="text-xl font-semibold mb-4">Attendance Rules</h2>
+            <form id="rules-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Grace Period for Late (minutes)</label>
+                    <input type="number" id="grace-period" class="mt-1 block w-full px-3 py-2 border rounded-md" value="15">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Mark Absent After (minutes)</label>
+                    <input type="number" id="absent-after" class="mt-1 block w-full px-3 py-2 border rounded-md" value="30">
+                </div>
+                <button type="submit" class="w-full py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600">Save Rules</button>
+            </form>
+        </div>
+    </div>
+</div>
+                    <div id="section-detail-content" class="admin-tab-content" style="display:none;">
+    <div class="flex justify-between items-center mb-4">
+        <h1 id="section-detail-title" class="text-3xl font-bold">Attendance for PE - Section A</h1>
+        <a href="#" onclick="showSectionReports()" class="text-gray-500 hover:underline text-sm">&larr; Back to All Reports</a>
+    </div>
+    <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-4xl mx-auto">
+        <div class="flex justify-end mb-4">
+            <button onclick="exportCSV()" class="bg-green-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600">Export CSV</button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="p-4 font-semibold text-gray-600">Student Name</th>
+                        <th class="p-4 font-semibold text-gray-600">ID Number</th>
+                        <th class="p-4 font-semibold text-gray-600">Time In</th>
+                        <th class="p-4 font-semibold text-gray-600">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="section-detail-tbody" class="divide-y">
+                    <!-- Rows will be injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+                </main>
+            </div>
+        </div>
+    </div>
+    <!-- Add User Modal -->
+    <div id="add-user-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Add New User</h2>
+            <form id="add-user-form">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="user-fullname" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Role</label>
+                        <select id="user-role" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                            <option value="">Select Role</option>
+                            <option>Teacher</option>
+                            <option>Student</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Department</label>
+                        <select id="user-department" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+        <option value="">Select Department</option>
+        <option value="College of Computer Studies">College of Computer Studies</option>
+        <option value="College of Accountancy And Business Education">College of Accountancy And Business Education</option>
+        <option value="College of Engineering And Architecture">College of Engineering And Architecture</option>
+        <option value="College of Teachers Education">College of Teachers Education</option>
+        <option value="College of Medical Biological And Sciences">College of Medical Biological And Sciences</option>
+        <option value="College of Human Environment And Foods Services">College of Human Environment And Foods Services</option>
+        <option value="College of Music">College of Music</option>
+        <option value="College of Pharmacy And Chemistry">College of Pharmacy And Chemistry</option>
+        <option value="College of Art and Humanities">College of Art and Humanities</option>
+        <option value="College of Nursing">College of Nursing</option>
+        <option value="Instructor">Instructor</option>
+    </select>
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-end space-x-4">
+                    <button type="button" onclick="toggleAddUserModal(false)" class="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-[#EF64AC] text-white rounded-lg font-semibold hover:bg-[#d8589a]">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Edit User Modal -->
+<div id="edit-user-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Edit User</h2>
+        <form id="edit-user-form">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                    <input type="text" id="edit-user-fullname" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Role</label>
+                    <select id="edit-user-role" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                        <option value="">Select Role</option>
+                        <option>Teacher</option>
+                        <option>Student</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Department</label>
+                    <select id="edit-user-department" required class="mt-1 block w-full px-3 py-2 border rounded-md">
+                        <option value="">Select Department</option>
+                        <option value="College of Computer Studies">College of Computer Studies</option>
+                        <option value="College of Accountancy And Business Education">College of Accountancy And Business Education</option>
+                        <option value="College of Engineering And Architecture">College of Engineering And Architecture</option>
+                        <option value="College of Teachers Education">College of Teachers Education</option>
+                        <option value="College of Medical Biological And Sciences">College of Medical Biological And Sciences</option>
+                        <option value="College of Human Environment And Foods Services">College of Human Environment And Foods Services</option>
+                        <option value="College of Music">College of Music</option>
+                        <option value="College of Pharmacy And Chemistry">College of Pharmacy And Chemistry</option>
+                        <option value="College of Art and Humanities">College of Art and Humanities</option>
+                        <option value="College of Nursing">College of Nursing</option>
+                        <option value="Instructor">Instructor</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-end space-x-4">
+                <button type="button" onclick="toggleEditUserModal(false)" class="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300">Cancel</button>
+                <button type="submit" class="px-6 py-2 bg-[#EF64AC] text-white rounded-lg font-semibold hover:bg-[#d8589a]">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+    <!-- Attendance Recorded Modal -->
+    <div id="attendance-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-sm text-center">
+            <h2 class="text-xl font-bold mb-4">Attendance Recorded!</h2>
+            <form class="space-y-4">
+                <div>
+                    <input type="text" id="modal-fullname" class="w-full px-3 py-2 border rounded" placeholder="e.g., Emily White" readonly>
+                </div>
+                <div>
+                    <input type="text" id="modal-role" class="w-full px-3 py-2 border rounded" placeholder="Role" readonly>
+                </div>
+                <div>
+                    <input type="text" id="modal-dept-section" class="w-full px-3 py-2 border rounded" placeholder="e.g., P.E. Department - Section" readonly>
+                </div>
+                <button type="button" onclick="closeAttendanceModal()" class="w-full py-2 bg-[#EF64AC] text-white rounded font-semibold">Done</button>
+            </form>
+        </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        // SPA navigation
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) targetPage.classList.add('active');
+            if (pageId === 'admin-interface') switchTab(null, 'dashboard-content', document.querySelector('.sidebar-link'));
+        }
+        // Tab switching
+        function switchTab(event, tabId, element) {
+            if (event) event.preventDefault();
+            document.querySelectorAll('.admin-tab-content').forEach(tab => tab.style.display = 'none');
+            document.getElementById(tabId).style.display = 'block';
+            document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+            if (element) element.classList.add('active');
+            if (tabId === 'reports-content') showSectionReports();
+        }
+        // Show dashboard by default
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('dashboard-content').style.display = 'block';
+            renderUsers();
+            // QR SCANNER SETUP
+            const videoElement = document.getElementById('video');
+            if (videoElement) {
+                const scanner = new Instascan.Scanner({ video: videoElement });
+                scanner.addListener('scan', function(content) {
+                    document.getElementById('scan-status').textContent = 'QR Code detected: ' + content;
+                    // Try to parse QR code content as JSON
+                    let data;
+                    try {
+                        data = JSON.parse(content);
+                    } catch (e) {
+                        data = { name: content, role: '', department: '', section: '' };
+                    }
+                    showAttendanceModal(data);
+                });
+                Instascan.Camera.getCameras().then(function (cameras) {
+                    if (cameras.length > 0) {
+                        scanner.start(cameras[0]);
+                    } else {
+                        document.getElementById('scan-status').textContent = 'No cameras found.';
+                    }
+                }).catch(function (e) {
+                    document.getElementById('scan-status').textContent = 'Error accessing camera: ' + e;
+                });
+            }
+            renderSectionReports();
+        });
+        // Toggle Add User Modal
+        function toggleAddUserModal(show) {
+            const modal = document.getElementById('add-user-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+        let editingUserId = null;
+        function toggleEditUserModal(show, user = null) {
+            const modal = document.getElementById('edit-user-modal');
+            if (show && user) {
+                editingUserId = user.id;
+                document.getElementById('edit-user-fullname').value = user.name;
+                document.getElementById('edit-user-role').value = user.role;
+                document.getElementById('edit-user-department').value = user.department;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                editingUserId = null;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('edit-user-form').reset();
+            }
+        }
+        document.getElementById('edit-user-form').onsubmit = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('edit-user-fullname').value.trim();
+            const role = document.getElementById('edit-user-role').value;
+            const dept = document.getElementById('edit-user-department').value.trim();
+            if (editingUserId && name && role && dept) {
+                const user = users.find(u => u.id === editingUserId);
+                if (user) {
+                    user.name = name;
+                    user.role = role;
+                    user.department = dept;
+                    renderUsers(document.getElementById('department-filter').value);
+                    toggleEditUserModal(false);
+                }
+            }
+        };
+        function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (user) {
+                toggleEditUserModal(true, user);
+            }
+        }
+        let users = [
+            { id: 'TC-001', name: 'Robert Brown', role: 'Student', department: 'College of Computer Studies' },
+            { id: 'TC-002', name: 'Alice Johnson', role: 'Student', department: 'College of Computer Studies' },
+            { id: 'AD-001', name: 'Emily White', role: 'Teacher', department: 'Instructor' }
+        ];
+        function renderUsers(filterDept = '') {
+            const tbody = document.querySelector('#manage-users-content tbody');
+            tbody.innerHTML = '';
+            users.filter(user => !filterDept || user.department === filterDept)
+                .forEach(user => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="p-4">${user.id}</td>
+                            <td class="p-4 font-medium text-gray-800">${user.name}</td>
+                            <td class="p-4">${user.role}</td>
+                            <td class="p-4">${user.department}</td>
+                            <td class="p-4 space-x-2">
+                                <button class="text-[#EF64AC] hover:underline" onclick="editUser('${user.id}')">Edit</button>
+                                <button class="text-red-600 hover:underline" onclick="deleteUser('${user.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+        }
+        document.getElementById('add-user-form').onsubmit = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('user-fullname').value.trim();
+            const role = document.getElementById('user-role').value;
+            const dept = document.getElementById('user-department').value.trim();
+            if (name && role && dept) {
+                const newId = (role === 'Teacher' ? 'TC-' : 'AD-') + String(users.length + 1).padStart(3, '0');
+                users.push({ id: newId, name, role, department: dept });
+                renderUsers(document.getElementById('department-filter').value);
+                toggleAddUserModal(false);
+                this.reset();
+            }
+        };
+        function filterUsersByDepartment() {
+            const dept = document.getElementById('department-filter').value;
+            renderUsers(dept);
+        }
+        function deleteUser(id) {
+            users = users.filter(u => u.id !== id);
+            renderUsers(document.getElementById('department-filter').value);
+        }
+        // QR Code Generation Logic
+    document.getElementById('qr-form').onsubmit = function(e) {
+        e.preventDefault();
+        const name = document.getElementById('student-name').value.trim();
+        const dept = document.getElementById('student-department').value;
+        const section = document.getElementById('student-section').value;
+        if (name && dept && section) {
+            const qrData = JSON.stringify({ name, department: dept, section });
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = "";
+            new QRCode(qrDiv, {
+                text: qrData,
+                width: 140,
+                height: 140,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            document.getElementById('print-qr-btn').style.display = "block";
+        }
+    };
+
+    document.getElementById('print-qr-btn').onclick = function() {
+        const qrDiv = document.getElementById('qrcode');
+        const win = window.open('', 'Print QR Code');
+        win.document.write('<html><head><title>Print QR Code</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;">');
+        win.document.write(qrDiv.innerHTML);
+        win.document.write('</body></html>');
+        win.document.close();
+        win.print();
+    };
+        // --- Demo data for reports ---
+const sectionReports = [
+    { section: "PE - Section A", date: "2024-10-26", present: 28, absent: 2, late: 1 },
+    { section: "PE - Section B", date: "2024-10-26", present: 30, absent: 0, late: 3 }
+];
+
+const sectionDetails = {
+    "PE - Section A": [
+        { name: "John Doe", id: "ST-001", time: "09:05 AM", status: "Present" },
+        { name: "Michael Lee", id: "ST-003", time: "09:20 AM", status: "Late" },
+        { name: "Sarah Chen", id: "ST-004", time: "--", status: "Absent" }
+    ],
+    "PE - Section B": [
+        { name: "Anna Cruz", id: "ST-010", time: "09:01 AM", status: "Present" },
+        { name: "Brian Tan", id: "ST-011", time: "09:15 AM", status: "Late" }
+    ]
+};
+
+function showSectionReports() {
+    document.getElementById('reports-content').style.display = 'block';
+    document.getElementById('section-detail-content').style.display = 'none';
+    renderSectionReports();
+}
+
+function showSectionDetail(sectionName) {
+    document.getElementById('reports-content').style.display = 'none';
+    document.getElementById('section-detail-content').style.display = 'block';
+    document.getElementById('section-detail-title').textContent = `Attendance for ${sectionName}`;
+    renderSectionDetail(sectionName);
+}
+
+function renderSectionReports() {
+    const tbody = document.getElementById('section-report-tbody');
+    tbody.innerHTML = '';
+    sectionReports.forEach(rep => {
+        tbody.innerHTML += `
+            <tr class="hover:bg-gray-50 cursor-pointer" onclick="showSectionDetail('${rep.section}')">
+                <td class="p-4 font-medium text-gray-800">${rep.section}</td>
+                <td class="p-4">${rep.date}</td>
+                <td class="p-4 text-green-600 font-bold">${rep.present}</td>
+                <td class="p-4 text-red-600 font-bold">${rep.absent}</td>
+                <td class="p-4 text-yellow-600 font-bold">${rep.late}</td>
+            </tr>
+        `;
+    });
+}
+
+function renderSectionDetail(sectionName) {
+    const tbody = document.getElementById('section-detail-tbody');
+    tbody.innerHTML = '';
+    const students = sectionDetails[sectionName] || [];
+    students.forEach(stu => {
+        let statusColor = "bg-gray-200 text-gray-800";
+        if (stu.status === "Present") statusColor = "bg-green-100 text-green-700";
+        else if (stu.status === "Late") statusColor = "bg-yellow-100 text-yellow-700";
+        else if (stu.status === "Absent") statusColor = "bg-red-100 text-red-700";
+        tbody.innerHTML += `
+            <tr>
+                <td class="p-4">${stu.name}</td>
+                <td class="p-4">${stu.id}</td>
+                <td class="p-4">${stu.time}</td>
+                <td class="p-4">
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold ${statusColor}">
+                        ${stu.status}
+                    </span>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function exportCSV() {
+    // Simple CSV export for demo
+    const section = document.getElementById('section-detail-title').textContent.replace('Attendance for ', '');
+    const students = sectionDetails[section] || [];
+    let csv = "Student Name,ID Number,Time In,Status\n";
+    students.forEach(stu => {
+        csv += `"${stu.name}","${stu.id}","${stu.time}","${stu.status}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${section.replace(/\s+/g, '_')}_attendance.csv`;
+    link.click();
+}
+
+// Initialize reports on tab switch
+function switchTab(event, tabId, element) {
+    if (event) event.preventDefault();
+    document.querySelectorAll('.admin-tab-content').forEach(tab => tab.style.display = 'none');
+    document.getElementById(tabId).style.display = 'block';
+    document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+    if (element) element.classList.add('active');
+    if (tabId === 'reports-content') showSectionReports();
+}
+
+// Call this on page load to ensure the default view
+document.addEventListener('DOMContentLoaded', () => {
+    renderSectionReports();
+});
+        // Remove broken QRCode and dropdown references
+        // Remove: const qrCodeDiv = document.getElementById('qrcode');
+        // Remove: const qrCode = new QRCode(qrCodeDiv, { ... });
+        // Remove: eventsDropdown and timeDropdown from updateAttendance
+        // If you want to send attendance, uncomment and fix updateAttendance
+        /*
+        function updateAttendance(qrData){
+            var xhr = new XMLHttpRequest();
+            xhr.open("POST", "http://localhost/responsive-qr-attendance/updateattendance.php", true);
+            xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === XMLHttpRequest.DONE) {
+                    if (xhr.status === 200) {
+                        // Success message
+                    }
+                }
+            };
+            xhr.send("qr_data=" + encodeURIComponent(qrData));
+        }
+        */
+    </script>
+</body>
+</html>
+
